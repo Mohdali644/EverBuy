@@ -1,5 +1,7 @@
 # 📦 EverBuy | Next-Generation Digital Storefront
 
+
+
 [![UI/UX](https://img.shields.io/badge/Ultra_Modern-8a2be2?label=UI%2FUX&style=for-the-badge&v=1)](https://github.com/Mohdali644/EverBuy)
 [![Frontend](https://img.shields.io/badge/React_18-00d8ff?label=Frontend&style=for-the-badge&logo=react&logoColor=black&v=1)](#)
 [![Architecture](https://img.shields.io/badge/Scalable-4caf50?label=Architecture&style=for-the-badge&v=1)](#)
