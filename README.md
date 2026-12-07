@@ -1,9 +1,11 @@
 # 📦 EverBuy | Next-Generation Digital Storefront
 
-[![UI/UX](https://img.shields.io/badge/UI%2FUX-Ultra_Modern-8A2BE2?style=for-the-badge)](https://github.com/Mohdali644/EverBuy)
-[![Frontend](https://img.shields.io/badge/Frontend-React_18-00D8FF?style=for-the-badge&logo=react&logoColor=black)](#)
-[![Architecture](https://img.shields.io/badge/Architecture-Scalable-4CAF50?style=for-the-badge)](#)
-[![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](#)
+
+
+[![UI/UX](https://img.shields.io/badge/Ultra_Modern-8a2be2?label=UI%2FUX&style=for-the-badge&v=1)](https://github.com/Mohdali644/EverBuy)
+[![Frontend](https://img.shields.io/badge/React_18-00d8ff?label=Frontend&style=for-the-badge&logo=react&logoColor=black&v=1)](#)
+[![Architecture](https://img.shields.io/badge/Scalable-4caf50?label=Architecture&style=for-the-badge&v=1)](#)
+[![License](https://img.shields.io/badge/MIT-blue?label=License&style=for-the-badge&v=1)](#)
 
 > An immersive, high-performance web platform engineered with state-of-the-art UI/UX principles. EverBuy merges complex global state management, live engagement engines, and extreme liquid-responsive design to create a cinematic digital shopping environment.
 
@@ -75,23 +77,24 @@ everbuy/
 
 Deploying EverBuy locally requires Node.js. The architecture is built on modern React fundamentals for maximum compatibility and speed.
 
-1. Clone the Repository
+### 1. Clone the Repository
 
 ```Bash
 git clone [https://github.com/Mohdali644/EverBuy.git](https://github.com/Mohdali644/EverBuy.git)
 ```
-2. Navigate to the Workspace
+### 2. Navigate to the Workspace
 
 ```Bash
 cd EverBuy
 ```
-3. Boot the Development Environment To fully experience the application and its dynamic routing, install the dependencies and serve the project via Vite:
+### 3. Boot the Development Environment To fully experience the application and its dynamic routing, install the dependencies and serve the project via Vite:
+
 ```
-Bash
 npm install
 npm run dev
 ```
-Navigate to http://localhost:5173 in your browser.
+
+#### Navigate to http://localhost:5173 in your browser.
 
 ## 🧠 Development Philosophy
 #### The EverBuy architecture was engineered to operate in the vacuum of modern web performance—shedding gravitational bloat in favor of pure, accelerated execution.
