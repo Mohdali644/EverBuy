@@ -1,16 +1,9 @@
-import { useState } from 'react';
+import { useState, lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import './App.css';
 
 // Context Providers
 import { CartProvider } from './context/CartContext';
 import { UserProvider } from './context/UserContext';
-
-// Pages
-import Home from './pages/Home';
-import CategoryPage from './pages/CategoryPage';
-import Checkout from './pages/Checkout';
-import Orders from './pages/Orders'; // <-- Added Orders import
 
 // Core Components
 import Navbar from './components/Navbar';
@@ -22,8 +15,19 @@ import CartDrawer from './components/CartDrawer';
 import GlobalModals from './components/GlobalModals';
 import SignInModal from './components/SignInModal';
 
+// Lazy-loaded Pages (reduces initial load size)
+const Home = lazy(() => import('./pages/Home'));
+const CategoryPage = lazy(() => import('./pages/CategoryPage'));
+const Checkout = lazy(() => import('./pages/Checkout'));
+const Orders = lazy(() => import('./pages/Orders'));
+
+const PageLoader = () => (
+  <div className="min-h-screen flex items-center justify-center bg-[#0a0f16] text-[#ff9900]">
+    <i className="fa-solid fa-circle-notch fa-spin text-3xl"></i>
+  </div>
+);
+
 export default function App() {
-  // Modal states triggered by Navbar interactions
   const [locOpen, setLocOpen] = useState(false);
   const [signInOpen, setSignInOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(null);
@@ -33,57 +37,39 @@ export default function App() {
       <CartProvider>
         <Router>
           <ScrollToTop />
-          
+
           <div className="min-h-screen bg-[#131921] flex flex-col font-sans">
-            
-            <Navbar 
-              setLocOpen={setLocOpen} 
-              setSignInOpen={setSignInOpen} 
-              setInfoOpen={setInfoOpen} 
+            <Navbar
+              setLocOpen={setLocOpen}
+              setSignInOpen={setSignInOpen}
+              setInfoOpen={setInfoOpen}
             />
 
-            <main className="flex-grow"> 
-              <Routes>
-                <Route path="/" element={<Home />} />
-                
-                {/* Standard exact matches */}
-                <Route path="/category" element={<CategoryPage />} />
-                <Route path="/category/:categoryId" element={<CategoryPage />} />
-                
-                {/* Catch plural typos if your Home page links use "categories" instead of "category" */}
-                <Route path="/categories/:categoryId" element={<CategoryPage />} />
-                <Route path="/categories" element={<CategoryPage />} />
-                
-                <Route path="/checkout" element={<Checkout />} />
-
-                {/* The new Orders routing connection */}
-                <Route path="/orders" element={<Orders />} /> 
-                
-                {/* WILDCARD FALLBACK: If a URL is completely broken, return to Home instead of a black screen */}
-                <Route path="*" element={<Home />} />
-              </Routes>
+            <main className="flex-grow">
+              <Suspense fallback={<PageLoader />}>
+                <Routes>
+                  <Route path="/" element={<Home />} />
+                  <Route path="/category" element={<CategoryPage />} />
+                  <Route path="/category/:categoryId" element={<CategoryPage />} />
+                  <Route path="/categories/:categoryId" element={<CategoryPage />} />
+                  <Route path="/categories" element={<CategoryPage />} />
+                  <Route path="/checkout" element={<Checkout />} />
+                  <Route path="/orders" element={<Orders />} />
+                  <Route path="*" element={<Home />} />
+                </Routes>
+              </Suspense>
             </main>
 
             <Footer />
-            {/* --- GLOBAL OVERLAYS & MODALS --- */}
-            
-            {/* Slide-out cart panel */}
             <CartDrawer />
-            
-            {/* The new Sign-In Modal */}
-            <SignInModal 
-              isOpen={signInOpen} 
-              onClose={() => setSignInOpen(false)} 
-            />
-            
-            {/* Handles Location, Categories, and Info Popups */}
-            <GlobalModals 
-              locOpen={locOpen} 
+            <SignInModal isOpen={signInOpen} onClose={() => setSignInOpen(false)} />
+            <GlobalModals
+              locOpen={locOpen}
               setLocOpen={setLocOpen}
-              infoOpen={infoOpen} 
+              infoOpen={infoOpen}
               setInfoOpen={setInfoOpen}
             />
-            
+            <div id="toast-container" />
           </div>
         </Router>
       </CartProvider>
