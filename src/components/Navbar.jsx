@@ -1,40 +1,53 @@
-import { useState, useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
-import { useCart } from '../context/CartContext';
-import { useUser } from '../context/UserContext';
+import { useState, useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
+import { useCart } from "../context/CartContext";
+import { useUser } from "../context/UserContext";
 
 const CATEGORY_OPTIONS = [
-  'All Categories', 'Tech', 'Fashion', 'Kids', 'Beauty',
-  'Books', 'Gaming', 'Home & Kitchen', 'Automotive',
+  "All Categories",
+  "Tech",
+  "Fashion",
+  "Kids",
+  "Beauty",
+  "Books",
+  "Gaming",
+  "Home & Kitchen",
+  "Automotive",
 ];
 
 const MOCK_DATABASE = [
-  'Sony Wireless Headphones', 'Samsung Galaxy S24', 'MacBook Pro 16-inch',
-  'Ergonomic Backpack', 'Premium Skincare Serum', 'Classic Moto Leather Jacket',
+  "Sony Wireless Headphones",
+  "Samsung Galaxy S24",
+  "MacBook Pro 16-inch",
+  "Ergonomic Backpack",
+  "Premium Skincare Serum",
+  "Classic Moto Leather Jacket",
 ];
 
 export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
   // 1. Live Order Tracking & Location
   const [hasActiveOrder, setHasActiveOrder] = useState(
-    () => !!localStorage.getItem('everbuy_active_order')
+    () => !!localStorage.getItem("everbuy_active_order"),
   );
   const [location, setLocation] = useState(
-    () => localStorage.getItem('everbuy_location') || 'India'
+    () => localStorage.getItem("everbuy_location") || "India",
   );
 
   useEffect(() => {
     const handleOrderChange = () => {
-      setHasActiveOrder(!!localStorage.getItem('everbuy_active_order'));
+      setHasActiveOrder(!!localStorage.getItem("everbuy_active_order"));
     };
     const handleLocationChange = (e) => {
-      setLocation(e.detail || localStorage.getItem('everbuy_location') || 'India');
+      setLocation(
+        e.detail || localStorage.getItem("everbuy_location") || "India",
+      );
     };
 
-    window.addEventListener('orderTelemetryUpdate', handleOrderChange);
-    window.addEventListener('everbuyLocationChange', handleLocationChange);
+    window.addEventListener("orderTelemetryUpdate", handleOrderChange);
+    window.addEventListener("everbuyLocationChange", handleLocationChange);
     return () => {
-      window.removeEventListener('orderTelemetryUpdate', handleOrderChange);
-      window.removeEventListener('everbuyLocationChange', handleLocationChange);
+      window.removeEventListener("orderTelemetryUpdate", handleOrderChange);
+      window.removeEventListener("everbuyLocationChange", handleLocationChange);
     };
   }, []);
 
@@ -45,8 +58,8 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
   // 3. UI States
   const [showNav, setShowNav] = useState(true);
   const [isScrolled, setIsScrolled] = useState(false);
-  const [query, setQuery] = useState('');
-  const [searchCategory, setSearchCategory] = useState('All Categories');
+  const [query, setQuery] = useState("");
+  const [searchCategory, setSearchCategory] = useState("All Categories");
   const [isCategoryOpen, setIsCategoryOpen] = useState(false);
   const [results, setResults] = useState([]);
   const [showTooltip, setShowTooltip] = useState(false);
@@ -112,8 +125,8 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
       });
     };
 
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   // 5. Sign-in Tooltip Trigger
@@ -129,7 +142,7 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
   const handleProfileClick = () => {
     setShowTooltip(false);
     if (user) {
-      if (window.confirm('Do you want to log out?')) logout();
+      if (window.confirm("Do you want to log out?")) logout();
     } else {
       setSignInOpen(true);
     }
@@ -141,8 +154,8 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
       if (query.trim()) {
         setResults(
           MOCK_DATABASE.filter((item) =>
-            item.toLowerCase().includes(query.toLowerCase())
-          )
+            item.toLowerCase().includes(query.toLowerCase()),
+          ),
         );
       } else {
         setResults([]);
@@ -156,23 +169,25 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
       <header
         className={`font-sans fixed top-0 left-0 w-full z-[1000] will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] ${
           !showNav
-            ? '-translate-y-[120%]'
+            ? "-translate-y-[120%]"
             : isScrolled
-            ? 'translate-y-2 sm:translate-y-3'
-            : 'translate-y-0'
+              ? "translate-y-2 sm:translate-y-3"
+              : "translate-y-0"
         }`}
       >
         <div
           className={`mx-auto w-full transition-[max-width,border-radius,box-shadow] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] ${
             isScrolled
-              ? 'max-w-[calc(100%-16px)] sm:max-w-[calc(100%-32px)] xl:max-w-[1200px] bg-[#131921]/95 backdrop-blur-sm rounded-[24px] border border-white/10 shadow-[0_20px_40px_rgba(0,0,0,0.4)] ring-1 ring-white/5'
-              : 'max-w-[100%] bg-[#131921] border-b border-white/10 shadow-none rounded-none'
+              ? "max-w-[calc(100%-16px)] sm:max-w-[calc(100%-32px)] xl:max-w-[1200px] bg-[#131921]/95 backdrop-blur-sm rounded-[24px] border border-white/10 shadow-[0_20px_40px_rgba(0,0,0,0.4)] ring-1 ring-white/5"
+              : "max-w-[100%] bg-[#131921] border-b border-white/10 shadow-none rounded-none"
           }`}
         >
           {/* TOP BAR - ORIGINAL FLUID FLEX WRAP */}
           <nav
             className={`flex flex-wrap items-center justify-between px-3 sm:px-5 gap-x-2 gap-y-2 sm:gap-y-3 transition-[padding] duration-300 ${
-              isScrolled ? 'py-2 md:h-auto' : 'py-3 md:h-auto max-w-[1800px] mx-auto'
+              isScrolled
+                ? "py-2 md:h-auto"
+                : "py-3 md:h-auto max-w-[1800px] mx-auto"
             }`}
           >
             {/* Logo */}
@@ -257,7 +272,9 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
                   <button
                     type="button"
                     onClick={() => setIsCategoryOpen(!isCategoryOpen)}
-                    onBlur={() => setTimeout(() => setIsCategoryOpen(false), 200)}
+                    onBlur={() =>
+                      setTimeout(() => setIsCategoryOpen(false), 200)
+                    }
                     className="flex tracking-widest items-center gap-2 px-4 h-full cursor-pointer outline-none focus:outline-none"
                   >
                     <span className="text-[0.85rem] font-medium tracking-wide text-slate-700 whitespace-nowrap">
@@ -265,7 +282,7 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
                     </span>
                     <i
                       className={`fa-solid tracking-widest fa-chevron-down text-[0.65rem] mt-[1px] text-slate-800 pt-[1px] transition-transform duration-300 ${
-                        isCategoryOpen ? 'rotate-180' : ''
+                        isCategoryOpen ? "rotate-180" : ""
                       }`}
                     ></i>
                   </button>
@@ -283,8 +300,8 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
                           }}
                           className={`text-left px-4 py-2.5 rounded-xl transition-colors duration-200 font-medium text-[0.85rem] ${
                             searchCategory === cat
-                              ? 'bg-[#ff9900]/20 mt-1 mb-1 text-[#ff9900]'
-                              : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                              ? "bg-[#ff9900]/20 mt-1 mb-1 text-[#ff9900]"
+                              : "text-slate-300 hover:bg-white/10 hover:text-white"
                           }`}
                         >
                           {cat}
@@ -326,7 +343,7 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
                         }}
                         className="px-4 py-2.5 text-slate-300 cursor-pointer rounded-xl hover:bg-white/10 hover:text-white transition-colors duration-200 flex items-center font-medium tracking-tight text-[0.95rem] group/item"
                       >
-                        <i className="fa-solid fa-arrow-turn-up text-[#ff9900] rotate-90 text-[0.7rem] mr-3"></i>{' '}
+                        <i className="fa-solid fa-arrow-turn-up text-[#ff9900] rotate-90 text-[0.7rem] mr-3"></i>{" "}
                         {item}
                       </div>
                     ))
@@ -347,25 +364,27 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
               <div className="relative flex items-center">
                 <div
                   className={`flex items-center gap-1.5 ml-6 sm:gap-2 h-9 sm:h-10 px-1.5 sm:px-2 rounded-full cursor-pointer transition-colors duration-300 hover:bg-white/10 group/profile ${
-                    user ? 'pr-2.5 sm:pr-3 bg-white/5 border border-white/10' : ''
+                    user
+                      ? "pr-2.5 sm:pr-3 bg-white/5 border border-white/10"
+                      : ""
                   }`}
                   onClick={handleProfileClick}
                 >
                   {user ? (
                     <>
                       <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-[#ff9900] to-[#ff3300] flex items-center justify-center text-white font-bold text-[0.7rem] sm:text-xs shadow-md shrink-0">
-                        {(user?.name || user?.displayName || user?.email || 'U')
+                        {(user?.name || user?.displayName || user?.email || "U")
                           .charAt(0)
                           .toUpperCase()}
                       </div>
                       <span className="text-white font-medium text-[0.75rem] sm:text-[0.85rem] max-w-[60px] sm:max-w-[100px] truncate block">
-                        Hi,{' '}
+                        Hi,{" "}
                         {
                           (
                             user?.name ||
                             user?.displayName ||
-                            (user?.email ? user.email.split('@')[0] : 'User')
-                          ).split(' ')[0]
+                            (user?.email ? user.email.split("@")[0] : "User")
+                          ).split(" ")[0]
                         }
                       </span>
                     </>
@@ -436,7 +455,7 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
                     Manifest
                   </span>
                   <span className="text-[0.95rem] font-bold text-[#ff9900] tracking-wide leading-none">
-                    ${cartTotal ? cartTotal.toFixed(2) : '0.00'}
+                    ${cartTotal ? cartTotal.toFixed(2) : "0.00"}
                   </span>
                 </div>
               </div>
@@ -447,8 +466,8 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
           <div
             className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] ${
               isScrolled
-                ? 'grid-rows-[0fr] opacity-0 pointer-events-none'
-                : 'grid-rows-[1fr] opacity-100'
+                ? "grid-rows-[0fr] opacity-0 pointer-events-none"
+                : "grid-rows-[1fr] opacity-100"
             }`}
           >
             <div className="overflow-hidden">
@@ -456,7 +475,7 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
                 <button
                   type="button"
                   className="group flex items-center gap-1.5 px-3 py-1 rounded-full shrink-0 text-white bg-white/10 hover:bg-gray-100 hover:text-black transition-colors outline-none focus:outline-none"
-                  onClick={() => setInfoOpen('All Categories')}
+                  onClick={() => setInfoOpen("All Categories")}
                 >
                   <i className="fa-solid fa-bars text-base transition-transform duration-300 group-hover:rotate-90"></i>
                   <span>All</span>
@@ -471,21 +490,21 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setComingSoon('Customer Service')}
+                  onClick={() => setComingSoon("Customer Service")}
                   className="px-3 py-1 mr-7 rounded-full text-slate-100 bg-white/10 hover:bg-gray-100 hover:text-black transition-colors outline-none focus:outline-none shrink-0"
                 >
                   Customer Service
                 </button>
                 <button
                   type="button"
-                  onClick={() => setComingSoon('Registry')}
+                  onClick={() => setComingSoon("Registry")}
                   className="px-3 py-1 mr-7 rounded-full text-slate-100 bg-white/10 hover:bg-gray-100 hover:text-black transition-colors outline-none focus:outline-none shrink-0"
                 >
                   Registry
                 </button>
                 <button
                   type="button"
-                  onClick={() => setComingSoon('Gift Cards')}
+                  onClick={() => setComingSoon("Gift Cards")}
                   className="px-3 py-1 mr-7 rounded-full text-slate-100 bg-white/10 hover:bg-gray-100 hover:text-black transition-colors outline-none focus:outline-none shrink-0"
                 >
                   Gift Cards
@@ -528,7 +547,7 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
               <p className="text-slate-400 font-medium text-[0.85rem] leading-snug mb-5 px-2">
                 <span className="text-[#ff9900] tracking-wide font-bold">
                   {comingSoon}
-                </span>{' '}
+                </span>{" "}
                 is currently undergoing polishing.
               </p>
 
