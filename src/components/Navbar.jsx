@@ -1,9 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useUser } from '../context/UserContext';
 
-// Moved outside component so they aren't recreated on every render
 const CATEGORY_OPTIONS = [
   'All Categories', 'Tech', 'Fashion', 'Kids', 'Beauty',
   'Books', 'Gaming', 'Home & Kitchen', 'Automotive',
@@ -15,7 +14,7 @@ const MOCK_DATABASE = [
 ];
 
 export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
-  // 1. Live Order Tracking & Location State
+  // 1. Live Order Tracking & Location
   const [hasActiveOrder, setHasActiveOrder] = useState(
     () => !!localStorage.getItem('everbuy_active_order')
   );
@@ -53,24 +52,64 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
   const [showTooltip, setShowTooltip] = useState(false);
   const [comingSoon, setComingSoon] = useState(null);
 
-  // 4. High-Performance Scroll Listener
+  // Refs prevent rapid flicker and redundant React re-renders
+  const showNavRef = useRef(true);
+  const isScrolledRef = useRef(false);
+
+  // 4. Jitter-Free Scroll Listener (Hysteresis + Direction Dead-Zone)
   useEffect(() => {
-    let lastScroll = 0;
+    let lastScroll = window.scrollY;
+    let deltaAccum = 0;
     let ticking = false;
 
     const handleScroll = () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          const currentScroll = window.pageYOffset;
-          setShowNav(currentScroll < lastScroll || currentScroll < 100);
-          setIsScrolled(currentScroll > 50);
-          if (currentScroll > 30) setShowTooltip(false);
+      if (ticking) return;
+      ticking = true;
 
-          lastScroll = currentScroll;
-          ticking = false;
-        });
-        ticking = true;
-      }
+      window.requestAnimationFrame(() => {
+        const currentScroll = Math.max(0, window.scrollY);
+        const diff = currentScroll - lastScroll;
+
+        // Hysteresis for compact/expand (compacts at >75px, expands at <25px)
+        if (!isScrolledRef.current && currentScroll > 75) {
+          isScrolledRef.current = true;
+          setIsScrolled(true);
+        } else if (isScrolledRef.current && currentScroll < 25) {
+          isScrolledRef.current = false;
+          setIsScrolled(false);
+        }
+
+        // Accumulate scroll in same direction to ignore tiny trackpad bounces
+        if ((diff > 0 && deltaAccum < 0) || (diff < 0 && deltaAccum > 0)) {
+          deltaAccum = diff;
+        } else {
+          deltaAccum += diff;
+        }
+
+        if (currentScroll < 100) {
+          if (!showNavRef.current) {
+            showNavRef.current = true;
+            setShowNav(true);
+          }
+          deltaAccum = 0;
+        } else if (deltaAccum > 15 && showNavRef.current) {
+          showNavRef.current = false;
+          setShowNav(false);
+          setIsCategoryOpen(false);
+          deltaAccum = 0;
+        } else if (deltaAccum < -15 && !showNavRef.current) {
+          showNavRef.current = true;
+          setShowNav(true);
+          deltaAccum = 0;
+        }
+
+        if (currentScroll > 30) {
+          setShowTooltip((prev) => (prev ? false : prev));
+        }
+
+        lastScroll = currentScroll;
+        ticking = false;
+      });
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -115,21 +154,24 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
   return (
     <>
       <header
-        className={`font-sans fixed top-0 left-0 w-full z-[1000] transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)]
-          ${showNav ? 'translate-y-0' : '-translate-y-full'}
-          ${isScrolled ? 'pt-2 px-2 sm:pt-3 sm:px-4' : 'pt-0 px-0'}`}
+        className={`font-sans fixed top-0 left-0 w-full z-[1000] will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+          !showNav
+            ? '-translate-y-[120%]'
+            : isScrolled
+            ? 'translate-y-2 sm:translate-y-3'
+            : 'translate-y-0'
+        }`}
       >
         <div
-          className={`mx-auto transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)]
-            ${
-              isScrolled
-                ? 'max-w-[1200px] bg-[#131921]/95 backdrop-blur-2xl rounded-[24px] border border-white/10 shadow-[0_20px_40px_rgba(0,0,0,0.4)] ring-1 ring-white/5'
-                : 'max-w-full bg-[#131921] border-b border-white/10 shadow-none rounded-none'
-            }`}
+          className={`mx-auto w-full transition-[max-width,border-radius,box-shadow] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+            isScrolled
+              ? 'max-w-[calc(100%-16px)] sm:max-w-[calc(100%-32px)] xl:max-w-[1200px] bg-[#131921]/95 backdrop-blur-sm rounded-[24px] border border-white/10 shadow-[0_20px_40px_rgba(0,0,0,0.4)] ring-1 ring-white/5'
+              : 'max-w-[100%] bg-[#131921] border-b border-white/10 shadow-none rounded-none'
+          }`}
         >
-          {/* TOP BAR */}
+          {/* TOP BAR - ORIGINAL FLUID FLEX WRAP */}
           <nav
-            className={`flex flex-wrap items-center justify-between px-3 sm:px-5 gap-x-2 gap-y-2 sm:gap-y-3 transition-all duration-500 ${
+            className={`flex flex-wrap items-center justify-between px-3 sm:px-5 gap-x-2 gap-y-2 sm:gap-y-3 transition-[padding] duration-300 ${
               isScrolled ? 'py-2 md:h-auto' : 'py-3 md:h-auto max-w-[1800px] mx-auto'
             }`}
           >
@@ -193,7 +235,7 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
 
             {/* Deliver To */}
             <div
-              className="hidden xl:flex flex-col mr-6 ml-5 justify-center h-10 px-3 rounded-xl cursor-pointer transition-all duration-300 hover:bg-white/10 group/loc relative"
+              className="hidden xl:flex flex-col mr-6 ml-5 justify-center h-10 px-3 rounded-xl cursor-pointer transition-colors duration-300 hover:bg-white/10 group/loc relative"
               onClick={() => setLocOpen(true)}
             >
               <p className="text-slate-400 tracking-wide text-[0.75rem] pl-5 m-0 font-semibold group-hover/loc:text-white transition-colors">
@@ -209,7 +251,7 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
 
             {/* SEARCH BAR */}
             <div className="order-last mr-4 ml-4 w-full md:mt-0 md:order-none md:w-auto md:flex-grow relative flex items-center h-[44px] md:h-[50px] group z-20">
-              <div className="relative tracking-wide flex w-full h-full bg-white rounded-full overflow-visible p-1 border border-transparent transition-all duration-300 shadow-sm group-focus-within:border-[#ff9900] group-focus-within:ring-4 group-focus-within:ring-[#ff9900]/20">
+              <div className="relative tracking-wide flex w-full h-full bg-white rounded-full overflow-visible p-1 border border-transparent transition-colors duration-300 shadow-sm group-focus-within:border-[#ff9900] group-focus-within:ring-4 group-focus-within:ring-[#ff9900]/20">
                 {/* Category Selector */}
                 <div className="hidden lg:flex relative items-center h-full bg-slate-300 hover:bg-slate-200 rounded-full transition-colors duration-300 shrink-0 z-[60]">
                   <button
@@ -229,7 +271,7 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
                   </button>
 
                   {isCategoryOpen && (
-                    <div className="absolute top-[calc(100%+12px)] left-0 min-w-[180px] bg-[#131921]/95 backdrop-blur-3xl rounded-2xl shadow-[0_30px_60px_rgba(0,0,0,0.6)] overflow-hidden border border-white/10 ring-1 ring-white/5 p-1.5 flex flex-col animate-in fade-in zoom-in-95 duration-200">
+                    <div className="absolute top-[calc(100%+12px)] left-0 min-w-[180px] bg-[#131921]/95 backdrop-blur-md rounded-2xl shadow-[0_30px_60px_rgba(0,0,0,0.6)] overflow-hidden border border-white/10 ring-1 ring-white/5 p-1.5 flex flex-col">
                       {CATEGORY_OPTIONS.map((cat) => (
                         <button
                           key={cat}
@@ -239,7 +281,7 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
                             setSearchCategory(cat);
                             setIsCategoryOpen(false);
                           }}
-                          className={`text-left px-4 py-2.5 rounded-xl transition-all duration-200 font-medium text-[0.85rem] ${
+                          className={`text-left px-4 py-2.5 rounded-xl transition-colors duration-200 font-medium text-[0.85rem] ${
                             searchCategory === cat
                               ? 'bg-[#ff9900]/20 mt-1 mb-1 text-[#ff9900]'
                               : 'text-slate-300 hover:bg-white/10 hover:text-white'
@@ -265,7 +307,7 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
                 <button
                   type="button"
                   aria-label="Search"
-                  className="w-[36px] h-[36px] md:w-[42px] md:h-[42px] shrink-0 rounded-full border-none bg-[#ff9900] hover:bg-[#e38800] text-white text-[0.85rem] md:text-[0.9rem] cursor-pointer flex items-center justify-center transition-all duration-300 shadow-sm"
+                  className="w-[36px] h-[36px] md:w-[42px] md:h-[42px] shrink-0 rounded-full border-none bg-[#ff9900] hover:bg-[#e38800] text-white text-[0.85rem] md:text-[0.9rem] cursor-pointer flex items-center justify-center transition-colors duration-300 shadow-sm"
                 >
                   <i className="fa-solid transition-transform duration-500 hover:-scale-x-100 text-lg fa-magnifying-glass"></i>
                 </button>
@@ -273,7 +315,7 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
 
               {/* Search Dropdown Results */}
               {query && (
-                <div className="absolute top-[50px] md:top-[55px] left-0 w-full bg-[#131921]/95 backdrop-blur-3xl rounded-2xl shadow-[0_30px_60px_rgba(0,0,0,0.6)] z-[9999] overflow-hidden border border-white/10 ring-1 ring-white/5 p-2">
+                <div className="absolute top-[50px] md:top-[55px] left-0 w-full bg-[#131921]/95 backdrop-blur-md rounded-2xl shadow-[0_30px_60px_rgba(0,0,0,0.6)] z-[9999] overflow-hidden border border-white/10 ring-1 ring-white/5 p-2">
                   {results.length > 0 ? (
                     results.map((item) => (
                       <div
@@ -282,7 +324,7 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
                           setQuery(item);
                           setResults([]);
                         }}
-                        className="px-4 py-2.5 text-slate-300 cursor-pointer rounded-xl hover:bg-white/10 hover:text-white transition-all duration-200 flex items-center font-medium tracking-tight text-[0.95rem] group/item"
+                        className="px-4 py-2.5 text-slate-300 cursor-pointer rounded-xl hover:bg-white/10 hover:text-white transition-colors duration-200 flex items-center font-medium tracking-tight text-[0.95rem] group/item"
                       >
                         <i className="fa-solid fa-arrow-turn-up text-[#ff9900] rotate-90 text-[0.7rem] mr-3"></i>{' '}
                         {item}
@@ -304,7 +346,7 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
               {/* PROFILE */}
               <div className="relative flex items-center">
                 <div
-                  className={`flex items-center gap-1.5 ml-6 sm:gap-2 h-9 sm:h-10 px-1.5 sm:px-2 rounded-full cursor-pointer transition-all duration-300 hover:bg-white/10 group/profile ${
+                  className={`flex items-center gap-1.5 ml-6 sm:gap-2 h-9 sm:h-10 px-1.5 sm:px-2 rounded-full cursor-pointer transition-colors duration-300 hover:bg-white/10 group/profile ${
                     user ? 'pr-2.5 sm:pr-3 bg-white/5 border border-white/10' : ''
                   }`}
                   onClick={handleProfileClick}
@@ -358,7 +400,7 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
               {/* Returns & Orders */}
               <Link
                 to="/orders"
-                className="flex flex-col ml-3 mr-3 justify-center items-center md:items-start h-9 sm:h-10 w-9 sm:w-auto md:px-3 rounded-xl cursor-pointer transition-all duration-300 hover:bg-white/10 relative group outline-none focus:outline-none"
+                className="flex flex-col ml-3 mr-3 justify-center items-center md:items-start h-9 sm:h-10 w-9 sm:w-auto md:px-3 rounded-xl cursor-pointer transition-colors duration-300 hover:bg-white/10 relative group outline-none focus:outline-none"
               >
                 {hasActiveOrder && (
                   <span className="absolute top-0 right-0 flex h-2.5 w-2.5 md:h-3 md:w-3 translate-x-0.5 md:translate-x-1 -translate-y-0.5 md:-translate-y-1">
@@ -379,11 +421,11 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
 
               {/* Cart Button */}
               <div
-                className="flex items-center gap-2.5 h-9 sm:h-10 px-1.5 sm:px-3 rounded-xl cursor-pointer transition-all duration-300 hover:bg-white/10 group/cart"
+                className="flex items-center gap-2.5 h-9 sm:h-10 px-1.5 sm:px-3 rounded-xl cursor-pointer transition-colors duration-300 hover:bg-white/10 group/cart"
                 ref={cartIconRef}
                 onClick={() => setIsCartOpen(true)}
               >
-                <div className="relative flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-transparent group-hover/cart:border-[#ff9900]/50 transition-all duration-300">
+                <div className="relative flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-transparent group-hover/cart:border-[#ff9900]/50 transition-colors duration-300">
                   <span className="absolute -top-1 -right-1 text-white bg-[#ff3300] px-1.5 py-[1px] rounded-full font-bold text-[0.65rem] shadow-sm border border-[#131921] z-10">
                     {cartCount}
                   </span>
@@ -401,51 +443,55 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
             </div>
           </nav>
 
-          {/* SUB-NAV BELT */}
+          {/* SMOOTH GRID-COLLAPSE SUB-NAV BELT (No padding-vs-height snapping) */}
           <div
-            className={`transition-all duration-500 sm:overflow-x-hidden overflow-x-scroll overflow-y-hidden scrollbar-hide flex-nowrap whitespace-nowrap flex items-center px-4 sm:px-6 gap-6 text-[0.8rem] sm:text-[0.85rem] font-medium max-w-[1800px] mx-auto tracking-wide overscroll-x-contain touch-pan-x ${
+            className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] ${
               isScrolled
-                ? 'h-0 py-0 opacity-0 border-transparent pointer-events-none'
-                : 'h-[35px] sm:h-[40px] py-[21px] opacity-100 border-t border-white/10'
+                ? 'grid-rows-[0fr] opacity-0 pointer-events-none'
+                : 'grid-rows-[1fr] opacity-100'
             }`}
           >
-            <button
-              type="button"
-              className="group flex items-center gap-1.5 px-3 py-1 rounded-full shrink-0 text-white bg-white/10 hover:bg-gray-100 hover:text-black transition-all outline-none focus:outline-none"
-              onClick={() => setInfoOpen('All Categories')}
-            >
-              <i className="fa-solid fa-bars text-base transition-transform duration-300 group-hover:rotate-90"></i>
-              <span>All</span>
-            </button>
+            <div className="overflow-hidden">
+              <div className="sm:overflow-x-hidden overflow-x-scroll overflow-y-hidden scrollbar-hide flex-nowrap whitespace-nowrap flex items-center px-4 sm:px-6 gap-6 text-[0.8rem] sm:text-[0.85rem] font-medium max-w-[1800px] mx-auto tracking-wide overscroll-x-contain touch-pan-x h-[42px] border-t border-white/10">
+                <button
+                  type="button"
+                  className="group flex items-center gap-1.5 px-3 py-1 rounded-full shrink-0 text-white bg-white/10 hover:bg-gray-100 hover:text-black transition-colors outline-none focus:outline-none"
+                  onClick={() => setInfoOpen('All Categories')}
+                >
+                  <i className="fa-solid fa-bars text-base transition-transform duration-300 group-hover:rotate-90"></i>
+                  <span>All</span>
+                </button>
 
-            <button
-              type="button"
-              onClick={() => setComingSoon("Today's Deals")}
-              className="px-3 py-1 ml-6 mr-6 rounded-full text-slate-100 bg-white/10 hover:bg-gray-100 hover:text-black transition-all outline-none focus:outline-none shrink-0"
-            >
-              Today&apos;s Deals
-            </button>
-            <button
-              type="button"
-              onClick={() => setComingSoon('Customer Service')}
-              className="px-3 py-1 mr-7 rounded-full text-slate-100 bg-white/10 hover:bg-gray-100 hover:text-black transition-all outline-none focus:outline-none shrink-0"
-            >
-              Customer Service
-            </button>
-            <button
-              type="button"
-              onClick={() => setComingSoon('Registry')}
-              className="px-3 py-1 mr-7 rounded-full text-slate-100 bg-white/10 hover:bg-gray-100 hover:text-black transition-all outline-none focus:outline-none shrink-0"
-            >
-              Registry
-            </button>
-            <button
-              type="button"
-              onClick={() => setComingSoon('Gift Cards')}
-              className="px-3 py-1 mr-7 rounded-full text-slate-100 bg-white/10 hover:bg-gray-100 hover:text-black transition-all outline-none focus:outline-none shrink-0"
-            >
-              Gift Cards
-            </button>
+                <button
+                  type="button"
+                  onClick={() => setComingSoon("Today's Deals")}
+                  className="px-3 py-1 ml-6 mr-6 rounded-full text-slate-100 bg-white/10 hover:bg-gray-100 hover:text-black transition-colors outline-none focus:outline-none shrink-0"
+                >
+                  Today&apos;s Deals
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setComingSoon('Customer Service')}
+                  className="px-3 py-1 mr-7 rounded-full text-slate-100 bg-white/10 hover:bg-gray-100 hover:text-black transition-colors outline-none focus:outline-none shrink-0"
+                >
+                  Customer Service
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setComingSoon('Registry')}
+                  className="px-3 py-1 mr-7 rounded-full text-slate-100 bg-white/10 hover:bg-gray-100 hover:text-black transition-colors outline-none focus:outline-none shrink-0"
+                >
+                  Registry
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setComingSoon('Gift Cards')}
+                  className="px-3 py-1 mr-7 rounded-full text-slate-100 bg-white/10 hover:bg-gray-100 hover:text-black transition-colors outline-none focus:outline-none shrink-0"
+                >
+                  Gift Cards
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </header>
@@ -454,11 +500,11 @@ export default function Navbar({ setLocOpen, setSignInOpen, setInfoOpen }) {
       {comingSoon && (
         <div className="fixed inset-0 z-[100000] flex items-center justify-center p-4 font-sans">
           <div
-            className="absolute inset-0 bg-[#05080f]/70 backdrop-blur-sm transition-opacity animate-in fade-in duration-300"
+            className="absolute inset-0 bg-[#05080f]/70 backdrop-blur-sm transition-opacity"
             onClick={() => setComingSoon(null)}
           ></div>
 
-          <div className="relative w-full max-w-[320px] bg-[#0a0f16] rounded-[24px] p-6 shadow-[0_20px_40px_rgba(0,0,0,0.5),0_0_30px_rgba(255,153,0,0.05)] border border-white/10 animate-in zoom-in-95 fade-in duration-200 overflow-hidden">
+          <div className="relative w-full max-w-[320px] bg-[#0a0f16] rounded-[24px] p-6 shadow-[0_20px_40px_rgba(0,0,0,0.5),0_0_30px_rgba(255,153,0,0.05)] border border-white/10 overflow-hidden">
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[100px] bg-gradient-to-b from-[#ff9900]/15 to-transparent blur-xl rounded-full pointer-events-none"></div>
 
             <button
