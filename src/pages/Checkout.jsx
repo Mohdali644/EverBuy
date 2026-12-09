@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useCart } from '../context/CartContext';
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useCart } from "../context/CartContext";
 
 const VALID_PROMOS = {
   EVERBUY10: 10,
@@ -16,35 +16,40 @@ export default function Checkout() {
   const { cart, cartTotal, clearCart, showToast } = useCart();
   const navigate = useNavigate();
 
-  const [paymentStatus, setPaymentStatus] = useState('idle');
-  const [promoInput, setPromoInput] = useState('');
+  const [paymentStatus, setPaymentStatus] = useState("idle");
+  const [promoInput, setPromoInput] = useState("");
   const [appliedPromo, setAppliedPromo] = useState(null); // { code, percent }
-  const [promoError, setPromoError] = useState('');
+  const [promoError, setPromoError] = useState("");
 
   // Cent-accurate discount math
   const discountAmount = appliedPromo
     ? Number(((cartTotal * appliedPromo.percent) / 100).toFixed(2))
     : 0;
-  const finalTotal = Math.max(0, Number((cartTotal - discountAmount).toFixed(2)));
+  const finalTotal = Math.max(
+    0,
+    Number((cartTotal - discountAmount).toFixed(2)),
+  );
 
   const handleApplyPromo = () => {
     const code = promoInput.trim().toUpperCase();
-    setPromoError('');
+    setPromoError("");
 
     if (cart.length === 0) {
-      showToast('Add items to your manifest first.', 'error');
+      showToast("Add items to your manifest first.", "error");
       return;
     }
 
     if (!code) {
-      setPromoError('Please enter a promo code.');
+      setPromoError("Please enter a promo code.");
       return;
     }
 
     // 1. Check dynamically generated offer saved by GlobalModals
     let matchedPercent = null;
     try {
-      const savedOffer = JSON.parse(localStorage.getItem('everbuy_active_promo') || 'null');
+      const savedOffer = JSON.parse(
+        localStorage.getItem("everbuy_active_promo") || "null",
+      );
       if (savedOffer && savedOffer.code === code) {
         matchedPercent = savedOffer.percent;
       }
@@ -61,49 +66,49 @@ export default function Checkout() {
       const saved = ((cartTotal * matchedPercent) / 100).toFixed(2);
       setAppliedPromo({ code, percent: matchedPercent });
       setPromoInput(code);
-      showToast(`${code} applied! You saved $${saved}`, 'success');
+      showToast(`${code} applied! You saved $${saved}`, "success");
     } else {
       setAppliedPromo(null);
-      setPromoError('Invalid promo code. Try an active EverBuy offer code.');
-      showToast('Invalid promo code.', 'error');
+      setPromoError("Invalid promo code. Try an active EverBuy offer code.");
+      showToast("Invalid promo code.", "error");
     }
   };
 
   const handleRemovePromo = () => {
     setAppliedPromo(null);
-    setPromoInput('');
-    setPromoError('');
-    showToast('Promo code removed.', 'success');
+    setPromoInput("");
+    setPromoError("");
+    showToast("Promo code removed.", "success");
   };
 
   const handleConfirmPayment = (e) => {
     e.preventDefault();
 
     if (cart.length === 0) {
-      showToast('Your manifest is empty.', 'error');
+      showToast("Your manifest is empty.", "error");
       return;
     }
 
-    setPaymentStatus('processing');
+    setPaymentStatus("processing");
 
     setTimeout(() => {
-      setPaymentStatus('success');
+      setPaymentStatus("success");
 
       const newOrder = {
         id: `EVB-${Math.floor(100000 + Math.random() * 900000)}`,
         date: new Date().toLocaleDateString(),
-        status: 'DISPATCHED',
+        status: "DISPATCHED",
         total: finalTotal,
         discountCode: appliedPromo?.code || null,
       };
-      localStorage.setItem('everbuy_active_order', JSON.stringify(newOrder));
-      window.dispatchEvent(new Event('orderTelemetryUpdate'));
+      localStorage.setItem("everbuy_active_order", JSON.stringify(newOrder));
+      window.dispatchEvent(new Event("orderTelemetryUpdate"));
 
       clearCart();
       setAppliedPromo(null);
-      showToast('Payment Successful! Order confirmed.', 'success');
+      showToast("Payment Successful! Order confirmed.", "success");
 
-      setTimeout(() => navigate('/orders'), 1500);
+      setTimeout(() => navigate("/orders"), 1500);
     }, 2000);
   };
 
@@ -112,7 +117,7 @@ export default function Checkout() {
       {/* Secure Header */}
       <header className="bg-[#0f172a] py-4 sm:py-5 text-center border-b-[4px] border-[#ff9900] relative px-4 sm:px-6 shadow-xl z-10 flex items-center justify-center min-h-[60px] sm:min-h-[76px]">
         <button
-          onClick={() => navigate('/')}
+          onClick={() => navigate("/")}
           className="absolute mt-5 left-3 sm:left-6 top-1/2 -translate-y-1/2 z-50 flex items-center justify-center gap-2 text-white hover:text-white font-bold transition-all hover:-translate-x-1 bg-white/10 hover:bg-[#f78902] w-9 h-9 sm:w-auto sm:h-auto sm:px-5 sm:py-2.5 rounded-full backdrop-blur-md border border-white/20 shadow-md"
         >
           <i className="fa-solid fa-arrow-left text-sm md:text-base"></i>
@@ -121,7 +126,7 @@ export default function Checkout() {
 
         <div className="inline-flex py-5 justify-center items-center gap-1.5 sm:gap-2.5 text-white text-[1.1rem] sm:text-[1.35rem] md:text-[1.75rem] font-black tracking-tight drop-shadow-lg ml-10 sm:ml-0">
           <i className="fa-solid fa-shield-check text-[#10b981] text-lg sm:text-xl drop-shadow-[0_0_10px_rgba(16,185,129,0.8)]"></i>
-          EverBuy{' '}
+          EverBuy{" "}
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#ff9900] to-[#ff3300]">
             Secure
           </span>
@@ -142,13 +147,15 @@ export default function Checkout() {
                 type="button"
                 className="flex justify-center items-center tracking-wider gap-2 w-full bg-[#000] hover:bg-slate-900 text-white py-3.5 px-4 rounded-xl sm:rounded-full text-sm sm:text-base font-semibold transition-all hover:shadow-[0_8px_20px_rgba(0,0,0,0.15)] hover:-translate-y-0.5"
               >
-                <i className="fa-brands fa-apple text-lg sm:text-xl mb-[2px]"></i> Pay
+                <i className="fa-brands fa-apple text-lg sm:text-xl mb-[2px]"></i>{" "}
+                Pay
               </button>
               <button
                 type="button"
                 className="flex items-center justify-center tracking-wider gap-2 w-full bg-white hover:bg-gray-100 text-slate-700 border-2 border-slate-200 py-3.5 px-4 rounded-xl sm:rounded-full text-sm sm:text-base font-semibold transition-all hover:shadow-[0_8px_20px_rgba(0,0,0,0.05)] hover:-translate-y-0.5"
               >
-                <i className="fa-brands fa-google text-lg sm:text-xl text-red-500"></i> Pay
+                <i className="fa-brands fa-google text-lg sm:text-xl text-red-500"></i>{" "}
+                Pay
               </button>
             </div>
 
@@ -168,33 +175,59 @@ export default function Checkout() {
                 <div className="w-7 h-7 md:w-8 md:h-8 rounded-lg md:rounded-full bg-gradient-to-br from-slate-800 to-slate-900 text-white flex items-center justify-center font-black text-sm md:text-[18px] shadow-md shrink-0">
                   1
                 </div>
-                <h2 className="text-lg md:text-xl font-black text-slate-900">Shipping Details</h2>
+                <h2 className="text-lg md:text-xl font-black text-slate-900">
+                  Shipping Details
+                </h2>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div className="relative group">
                   <i className="fa-regular fa-user absolute left-4 top-1/2 -translate-y-1/2 text-slate-800 text-base group-focus-within:text-[#ff9900] transition-colors"></i>
-                  <input type="text" placeholder="First Name" className="w-full bg-slate-50 border-2 border-slate-100 focus:border-[#ff9900] focus:ring-4 focus:ring-[#ff9900]/10 focus:bg-white p-3.5 pl-11 md:pl-12 rounded-xl md:rounded-2xl outline-none text-[16px] md:text-base font-bold text-slate-900 transition-all placeholder:text-slate-400 placeholder:font-medium" />
+                  <input
+                    type="text"
+                    placeholder="First Name"
+                    className="w-full bg-slate-50 border-2 border-slate-100 focus:border-[#ff9900] focus:ring-4 focus:ring-[#ff9900]/10 focus:bg-white p-3.5 pl-11 md:pl-12 rounded-xl md:rounded-2xl outline-none text-[16px] md:text-base font-bold text-slate-900 transition-all placeholder:text-slate-400 placeholder:font-medium"
+                  />
                 </div>
                 <div className="relative group">
                   <i className="fa-regular fa-user absolute left-4 top-1/2 -translate-y-1/2 text-slate-800 text-base group-focus-within:text-[#ff9900] transition-colors"></i>
-                  <input type="text" placeholder="Last Name" className="w-full bg-slate-50 border-2 border-slate-100 focus:border-[#ff9900] focus:ring-4 focus:ring-[#ff9900]/10 focus:bg-white p-3.5 pl-11 md:pl-12 rounded-xl md:rounded-2xl outline-none text-[16px] md:text-base font-bold text-slate-900 transition-all placeholder:text-slate-400 placeholder:font-medium" />
+                  <input
+                    type="text"
+                    placeholder="Last Name"
+                    className="w-full bg-slate-50 border-2 border-slate-100 focus:border-[#ff9900] focus:ring-4 focus:ring-[#ff9900]/10 focus:bg-white p-3.5 pl-11 md:pl-12 rounded-xl md:rounded-2xl outline-none text-[16px] md:text-base font-bold text-slate-900 transition-all placeholder:text-slate-400 placeholder:font-medium"
+                  />
                 </div>
                 <div className="relative group sm:col-span-2">
                   <i className="fa-regular fa-envelope absolute left-4 top-1/2 -translate-y-1/2 text-slate-800 text-base group-focus-within:text-[#ff9900] transition-colors"></i>
-                  <input type="email" placeholder="Email Address" className="w-full bg-slate-50 border-2 border-slate-100 focus:border-[#ff9900] focus:ring-4 focus:ring-[#ff9900]/10 focus:bg-white p-3.5 pl-11 md:pl-12 rounded-xl md:rounded-2xl outline-none text-[16px] md:text-base font-bold text-slate-900 transition-all placeholder:text-slate-400 placeholder:font-medium" />
+                  <input
+                    type="email"
+                    placeholder="Email Address"
+                    className="w-full bg-slate-50 border-2 border-slate-100 focus:border-[#ff9900] focus:ring-4 focus:ring-[#ff9900]/10 focus:bg-white p-3.5 pl-11 md:pl-12 rounded-xl md:rounded-2xl outline-none text-[16px] md:text-base font-bold text-slate-900 transition-all placeholder:text-slate-400 placeholder:font-medium"
+                  />
                 </div>
                 <div className="relative group sm:col-span-2">
                   <i className="fa-solid fa-map-pin absolute left-4 top-1/2 -translate-y-1/2 text-slate-800 text-base group-focus-within:text-[#ff9900] transition-colors"></i>
-                  <input type="text" placeholder="Street Address" className="w-full bg-slate-50 border-2 border-slate-100 focus:border-[#ff9900] focus:ring-4 focus:ring-[#ff9900]/10 focus:bg-white p-3.5 pl-11 md:pl-12 rounded-xl md:rounded-2xl outline-none text-[16px] md:text-base font-bold text-slate-900 transition-all placeholder:text-slate-400 placeholder:font-medium" />
+                  <input
+                    type="text"
+                    placeholder="Street Address"
+                    className="w-full bg-slate-50 border-2 border-slate-100 focus:border-[#ff9900] focus:ring-4 focus:ring-[#ff9900]/10 focus:bg-white p-3.5 pl-11 md:pl-12 rounded-xl md:rounded-2xl outline-none text-[16px] md:text-base font-bold text-slate-900 transition-all placeholder:text-slate-400 placeholder:font-medium"
+                  />
                 </div>
                 <div className="relative group">
                   <i className="fa-solid fa-city absolute left-4 top-1/2 -translate-y-1/2 text-slate-800 text-base group-focus-within:text-[#ff9900] transition-colors"></i>
-                  <input type="text" placeholder="City" className="w-full bg-slate-50 border-2 border-slate-100 focus:border-[#ff9900] focus:ring-4 focus:ring-[#ff9900]/10 focus:bg-white p-3.5 pl-11 md:pl-12 rounded-xl md:rounded-2xl outline-none text-[16px] md:text-base font-bold text-slate-900 transition-all placeholder:text-slate-400 placeholder:font-medium" />
+                  <input
+                    type="text"
+                    placeholder="City"
+                    className="w-full bg-slate-50 border-2 border-slate-100 focus:border-[#ff9900] focus:ring-4 focus:ring-[#ff9900]/10 focus:bg-white p-3.5 pl-11 md:pl-12 rounded-xl md:rounded-2xl outline-none text-[16px] md:text-base font-bold text-slate-900 transition-all placeholder:text-slate-400 placeholder:font-medium"
+                  />
                 </div>
                 <div className="relative group">
                   <i className="fa-solid fa-map-location-dot absolute left-4 top-1/2 -translate-y-1/2 text-slate-800 text-base group-focus-within:text-[#ff9900] transition-colors"></i>
-                  <input type="text" placeholder="Postal Code" className="w-full bg-slate-50 border-2 border-slate-100 focus:border-[#ff9900] focus:ring-4 focus:ring-[#ff9900]/10 focus:bg-white p-3.5 pl-11 md:pl-12 rounded-xl md:rounded-2xl outline-none text-[16px] md:text-base font-bold text-slate-900 transition-all placeholder:text-slate-400 placeholder:font-medium" />
+                  <input
+                    type="text"
+                    placeholder="Postal Code"
+                    className="w-full bg-slate-50 border-2 border-slate-100 focus:border-[#ff9900] focus:ring-4 focus:ring-[#ff9900]/10 focus:bg-white p-3.5 pl-11 md:pl-12 rounded-xl md:rounded-2xl outline-none text-[16px] md:text-base font-bold text-slate-900 transition-all placeholder:text-slate-400 placeholder:font-medium"
+                  />
                 </div>
               </div>
             </div>
@@ -208,7 +241,9 @@ export default function Checkout() {
                   <div className="w-7 h-7 md:w-8 md:h-8 rounded-lg md:rounded-full bg-gradient-to-br from-slate-800 to-slate-900 text-white flex items-center justify-center font-black text-sm md:text-[18px] shadow-md shrink-0">
                     2
                   </div>
-                  <h2 className="text-lg md:text-xl font-black text-slate-900">Payment Method</h2>
+                  <h2 className="text-lg md:text-xl font-black text-slate-900">
+                    Payment Method
+                  </h2>
                 </div>
 
                 <div className="flex gap-2 sm:gap-2.5">
@@ -226,22 +261,38 @@ export default function Checkout() {
 
               <div className="relative group mb-3 sm:mb-4">
                 <i className="fa-regular fa-credit-card absolute left-4 top-1/2 -translate-y-1/2 text-slate-900 text-lg group-focus-within:text-[#ff9900] transition-colors z-10"></i>
-                <input type="text" placeholder="0000 0000 0000 0000" className="w-full bg-slate-50 border-2 border-slate-100 focus:border-[#ff9900] focus:ring-4 focus:ring-[#ff9900]/10 focus:bg-white p-3.5 pl-11 md:pl-12 rounded-xl md:rounded-2xl outline-none text-[16px] md:text-lg font-bold text-slate-900 transition-all placeholder:text-slate-400 placeholder:font-medium tracking-widest" />
+                <input
+                  type="text"
+                  placeholder="0000 0000 0000 0000"
+                  className="w-full bg-slate-50 border-2 border-slate-100 focus:border-[#ff9900] focus:ring-4 focus:ring-[#ff9900]/10 focus:bg-white p-3.5 pl-11 md:pl-12 rounded-xl md:rounded-2xl outline-none text-[16px] md:text-lg font-bold text-slate-900 transition-all placeholder:text-slate-400 placeholder:font-medium tracking-widest"
+                />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div className="relative group">
                   <i className="fa-solid fa-signature absolute left-4 top-1/2 -translate-y-1/2 text-slate-900 text-base group-focus-within:text-[#ff9900] transition-colors"></i>
-                  <input type="text" placeholder="Name on Card" className="w-full bg-slate-50 border-2 border-slate-100 focus:border-[#ff9900] focus:ring-4 focus:ring-[#ff9900]/10 focus:bg-white p-3.5 pl-11 md:pl-12 rounded-xl md:rounded-2xl outline-none text-[16px] md:text-base font-bold text-slate-900 transition-all placeholder:text-slate-400 placeholder:font-medium" />
+                  <input
+                    type="text"
+                    placeholder="Name on Card"
+                    className="w-full bg-slate-50 border-2 border-slate-100 focus:border-[#ff9900] focus:ring-4 focus:ring-[#ff9900]/10 focus:bg-white p-3.5 pl-11 md:pl-12 rounded-xl md:rounded-2xl outline-none text-[16px] md:text-base font-bold text-slate-900 transition-all placeholder:text-slate-400 placeholder:font-medium"
+                  />
                 </div>
                 <div className="grid grid-cols-2 gap-3 sm:gap-4">
                   <div className="relative group">
                     <i className="fa-regular fa-calendar absolute left-4 top-1/2 -translate-y-1/2 text-slate-900 text-base group-focus-within:text-[#ff9900] transition-colors hidden sm:block"></i>
-                    <input type="text" placeholder="MM/YY" className="w-full bg-slate-50 border-2 border-slate-100 focus:border-[#ff9900] focus:ring-4 focus:ring-[#ff9900]/10 focus:bg-white p-3.5 sm:pl-10 rounded-xl md:rounded-2xl outline-none text-[16px] md:text-base font-bold text-slate-900 transition-all placeholder:text-slate-400 placeholder:font-medium text-center tracking-widest" />
+                    <input
+                      type="text"
+                      placeholder="MM/YY"
+                      className="w-full bg-slate-50 border-2 border-slate-100 focus:border-[#ff9900] focus:ring-4 focus:ring-[#ff9900]/10 focus:bg-white p-3.5 sm:pl-10 rounded-xl md:rounded-2xl outline-none text-[16px] md:text-base font-bold text-slate-900 transition-all placeholder:text-slate-400 placeholder:font-medium text-center tracking-widest"
+                    />
                   </div>
                   <div className="relative group">
                     <i className="fa-solid fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-slate-900 text-base group-focus-within:text-[#ff9900] transition-colors hidden sm:block"></i>
-                    <input type="text" placeholder="CVC" className="w-full bg-slate-50 border-2 border-slate-100 focus:border-[#ff9900] focus:ring-4 focus:ring-[#ff9900]/10 focus:bg-white p-3.5 sm:pl-10 rounded-xl md:rounded-2xl outline-none text-[16px] md:text-base font-bold text-slate-900 transition-all placeholder:text-slate-400 placeholder:font-medium text-center tracking-widest" />
+                    <input
+                      type="text"
+                      placeholder="CVC"
+                      className="w-full bg-slate-50 border-2 border-slate-100 focus:border-[#ff9900] focus:ring-4 focus:ring-[#ff9900]/10 focus:bg-white p-3.5 sm:pl-10 rounded-xl md:rounded-2xl outline-none text-[16px] md:text-base font-bold text-slate-900 transition-all placeholder:text-slate-400 placeholder:font-medium text-center tracking-widest"
+                    />
                   </div>
                 </div>
               </div>
@@ -302,7 +353,7 @@ export default function Checkout() {
                 <div className="relative flex-grow">
                   <i
                     className={`fa-solid fa-tag absolute left-3 top-1/2 -translate-y-1/2 text-sm md:text-base transition-colors ${
-                      appliedPromo ? 'text-emerald-600' : 'text-slate-900'
+                      appliedPromo ? "text-emerald-600" : "text-slate-900"
                     }`}
                   ></i>
                   <input
@@ -311,10 +362,10 @@ export default function Checkout() {
                     disabled={!!appliedPromo}
                     onChange={(e) => {
                       setPromoInput(e.target.value);
-                      if (promoError) setPromoError('');
+                      if (promoError) setPromoError("");
                     }}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
+                      if (e.key === "Enter") {
                         e.preventDefault();
                         handleApplyPromo();
                       }
@@ -322,10 +373,10 @@ export default function Checkout() {
                     placeholder="Promo Code"
                     className={`w-full rounded-xl py-2 md:py-2.5 px-3 pl-8 md:pl-9 text-[16px] md:text-base font-bold outline-none transition-all uppercase placeholder:normal-case placeholder:font-medium placeholder:text-slate-400 border-2 ${
                       appliedPromo
-                        ? 'bg-emerald-50 border-emerald-400 text-emerald-700'
+                        ? "bg-emerald-50 border-emerald-400 text-emerald-700"
                         : promoError
-                        ? 'bg-red-50/50 border-red-400 text-slate-900'
-                        : 'bg-slate-50 border-slate-300 focus:border-[#ff9900] focus:bg-white text-slate-900'
+                          ? "bg-red-50/50 border-red-400 text-slate-900"
+                          : "bg-slate-50 border-slate-300 focus:border-[#ff9900] focus:bg-white text-slate-900"
                     }`}
                   />
                 </div>
@@ -351,14 +402,15 @@ export default function Checkout() {
 
               {promoError && (
                 <p className="text-red-500 text-xs font-bold mt-2 flex items-center gap-1.5">
-                  <i className="fa-solid fa-circle-exclamation"></i> {promoError}
+                  <i className="fa-solid fa-circle-exclamation"></i>{" "}
+                  {promoError}
                 </p>
               )}
 
               {appliedPromo && (
                 <p className="text-emerald-600 text-xs font-bold mt-2 flex items-center gap-1.5">
-                  <i className="fa-solid fa-circle-check"></i> {appliedPromo.code} applied (
-                  {appliedPromo.percent}% OFF)
+                  <i className="fa-solid fa-circle-check"></i>{" "}
+                  {appliedPromo.code} applied ({appliedPromo.percent}% OFF)
                 </p>
               )}
             </div>
@@ -367,7 +419,9 @@ export default function Checkout() {
             <div className="flex flex-col gap-2.5 md:gap-3.5 text-slate-500 font-semibold mb-5 md:mb-6 text-sm md:text-base">
               <div className="flex justify-between">
                 <span>Subtotal</span>
-                <span className="text-slate-900 font-black">${cartTotal.toFixed(2)}</span>
+                <span className="text-slate-900 font-black">
+                  ${cartTotal.toFixed(2)}
+                </span>
               </div>
 
               {appliedPromo && (
@@ -378,7 +432,9 @@ export default function Checkout() {
                       -{appliedPromo.percent}%
                     </span>
                   </span>
-                  <span className="font-black">-${discountAmount.toFixed(2)}</span>
+                  <span className="font-black">
+                    -${discountAmount.toFixed(2)}
+                  </span>
                 </div>
               )}
 
@@ -415,27 +471,29 @@ export default function Checkout() {
             <button
               type="button"
               onClick={handleConfirmPayment}
-              disabled={paymentStatus !== 'idle'}
+              disabled={paymentStatus !== "idle"}
               className={`w-full py-3.5 md:py-4 rounded-xl md:rounded-2xl font-black tracking-wide text-base md:text-xl transition-all flex items-center justify-center gap-2 md:gap-3 shadow-lg ${
-                paymentStatus === 'success'
-                  ? 'bg-emerald-500 text-white shadow-emerald-500/30'
-                  : paymentStatus === 'processing'
-                  ? 'bg-slate-400 text-white cursor-wait'
-                  : 'bg-gradient-to-r from-[#ff9900] to-[#ff3300] hover:shadow-[#ff9900]/30 text-white hover:scale-[1.02] active:scale-95'
+                paymentStatus === "success"
+                  ? "bg-emerald-500 text-white shadow-emerald-500/30"
+                  : paymentStatus === "processing"
+                    ? "bg-slate-400 text-white cursor-wait"
+                    : "bg-gradient-to-r from-[#ff9900] to-[#ff3300] hover:shadow-[#ff9900]/30 text-white hover:scale-[1.02] active:scale-95"
               }`}
             >
-              {paymentStatus === 'success' ? (
+              {paymentStatus === "success" ? (
                 <>
-                  Payment Confirmed <i className="fa-solid fa-circle-check text-lg md:text-xl"></i>
+                  Payment Confirmed{" "}
+                  <i className="fa-solid fa-circle-check text-lg md:text-xl"></i>
                 </>
-              ) : paymentStatus === 'processing' ? (
+              ) : paymentStatus === "processing" ? (
                 <>
-                  Processing Securely...{' '}
+                  Processing Securely...{" "}
                   <i className="fa-solid fa-circle-notch fa-spin text-lg md:text-xl"></i>
                 </>
               ) : (
                 <>
-                  Confirm Payment <i className="fa-solid fa-lock text-lg md:text-xl"></i>
+                  Confirm Payment{" "}
+                  <i className="fa-solid fa-lock text-lg md:text-xl"></i>
                 </>
               )}
             </button>
@@ -443,12 +501,12 @@ export default function Checkout() {
             {/* Trust Badges */}
             <div className="mt-5 md:mt-6 flex flex-col items-center gap-2 text-[0.65rem] md:text-[0.72rem] font-bold text-slate-400">
               <div className="flex items-center gap-1.5 md:gap-2 bg-emerald-50 text-emerald-600 px-3 py-1 md:py-1.5 rounded-full border border-emerald-300">
-                <i className="fa-solid fa-shield-check text-emerald-500 text-xs md:text-sm"></i>{' '}
+                <i className="fa-solid fa-shield-check text-emerald-500 text-xs md:text-sm"></i>{" "}
                 Secured with AES-256 Bit Encryption
               </div>
               <p className="text-center px-1 mt-4 md:px-3 leading-relaxed">
-                Your payment information is tokenized and processed securely. EverBuy never stores
-                your raw card data.
+                Your payment information is tokenized and processed securely.
+                EverBuy never stores your raw card data.
               </p>
             </div>
           </div>
