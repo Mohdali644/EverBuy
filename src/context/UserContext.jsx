@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect } from "react";
 
 const UserContext = createContext();
 
@@ -7,7 +7,7 @@ export function UserProvider({ children }) {
 
   // Check for existing session on load
   useEffect(() => {
-    const savedUser = localStorage.getItem('everbuy_user');
+    const savedUser = localStorage.getItem("everbuy_user");
     if (savedUser) {
       setUser(JSON.parse(savedUser));
     }
@@ -15,12 +15,12 @@ export function UserProvider({ children }) {
 
   const login = (userData) => {
     setUser(userData);
-    localStorage.setItem('everbuy_user', JSON.stringify(userData));
+    localStorage.setItem("everbuy_user", JSON.stringify(userData));
   };
 
   const logout = () => {
     setUser(null);
-    localStorage.removeItem('everbuy_user');
+    localStorage.removeItem("everbuy_user");
   };
 
   return (
