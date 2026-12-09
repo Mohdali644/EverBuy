@@ -1,12 +1,24 @@
-// src/components/GlobalModals.jsx
 import { useState, useEffect, useRef } from 'react';
 
-const COUNTRIES = ["United States", "United Kingdom", "India", "Canada", "Australia", "Germany"];
+const COUNTRIES = ['United States', 'United Kingdom', 'India', 'Canada', 'Australia', 'Germany'];
+const DISCOUNT_POOL = [10, 12, 15, 18, 20, 25, 30];
+
+const generateUniqueOffer = () => {
+  const lastPercent = Number(localStorage.getItem('everbuy_last_discount'));
+  const available = DISCOUNT_POOL.filter((p) => p !== lastPercent);
+  const percent = available[Math.floor(Math.random() * available.length)];
+  const offer = { code: `EVERBUY${percent}`, percent };
+
+  localStorage.setItem('everbuy_last_discount', String(percent));
+  localStorage.setItem('everbuy_active_promo', JSON.stringify(offer));
+  return offer;
+};
 
 export default function GlobalModals({ locOpen, setLocOpen, infoOpen, setInfoOpen }) {
   const progressBarRef = useRef(null);
+  const hasShownExitRef = useRef(false);
 
-  // GPU-composited scroll progress (0 React re-renders, 0 layout reflows)
+  // GPU-composited scroll progress bar
   useEffect(() => {
     let ticking = false;
     const updateProgress = () => {
@@ -41,24 +53,27 @@ export default function GlobalModals({ locOpen, setLocOpen, infoOpen, setInfoOpe
     setLocOpen(false);
   };
 
-  // Exit Intent (CRO)
+  // Dynamic Exit Intent Offer (different discount every visit)
   const [showExit, setShowExit] = useState(false);
+  const [offer, setOffer] = useState({ code: 'EVERBUY15', percent: 15 });
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    if (sessionStorage.getItem('everbuy_exit_shown')) return;
     const handleMouseLeave = (e) => {
-      if (e.clientY < 0) {
+      if (e.clientY < 0 && !hasShownExitRef.current) {
+        hasShownExitRef.current = true;
+        setOffer(generateUniqueOffer());
+        setCopied(false);
         setShowExit(true);
-        sessionStorage.setItem('everbuy_exit_shown', 'true');
       }
     };
+
     document.addEventListener('mouseleave', handleMouseLeave);
     return () => document.removeEventListener('mouseleave', handleMouseLeave);
   }, []);
 
   const handleCopyCode = () => {
-    navigator.clipboard?.writeText('EVERBUY15');
+    navigator.clipboard?.writeText(offer.code);
     setCopied(true);
   };
 
@@ -71,7 +86,7 @@ export default function GlobalModals({ locOpen, setLocOpen, infoOpen, setInfoOpe
         style={{ transform: 'scaleX(0)' }}
       />
 
-      {/* Dynamic Info Panel (GPU transform instead of animating `right`) */}
+      {/* Dynamic Info Panel */}
       <div
         className={`fixed top-[100px] right-5 w-[350px] bg-white rounded-2xl shadow-[0_10px_30px_rgba(0,0,0,0.2)] p-6 z-[9999] transition-transform duration-300 ease-in-out ${
           infoOpen ? 'translate-x-0' : 'translate-x-[120%] pointer-events-none'
@@ -87,7 +102,7 @@ export default function GlobalModals({ locOpen, setLocOpen, infoOpen, setInfoOpe
         <p className="text-gray-600">Welcome to the {infoOpen} portal. Explore products.</p>
       </div>
 
-      {/* Exit Intent Modal */}
+      {/* Exit Intent Modal with Dynamic Random Discount */}
       {showExit && (
         <div
           className="fixed inset-0 bg-black/80 backdrop-blur-md z-[30000] flex justify-center items-center"
@@ -97,20 +112,24 @@ export default function GlobalModals({ locOpen, setLocOpen, infoOpen, setInfoOpe
             className="bg-gradient-to-br from-[#131a22] to-[#232f3e] p-12 rounded-3xl w-[90%] max-w-[500px] text-center text-white border border-white/10 shadow-[0_25px_50px_rgba(242,106,33,0.2)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 className="text-[2.2rem] text-[#f26a21] font-bold mb-2">Wait! Don't leave yet.</h2>
+            <h2 className="text-[2.2rem] text-[#f26a21] font-bold mb-2">
+              Wait! Don&apos;t leave yet.
+            </h2>
             <p className="text-[1.1rem] text-gray-300 mb-6">
-              Complete your order today and take an extra 15% off on your entire manifest.
+              Complete your order today and take an extra{' '}
+              <span className="text-[#ff9900] font-extrabold">{offer.percent}%</span> off on your
+              entire manifest.
             </p>
             <button
               type="button"
               onClick={handleCopyCode}
-              className={`w-full p-4 border-2 border-dashed text-2xl tracking-[2px] rounded-lg cursor-pointer transition-colors ${
+              className={`w-full p-4 border-2 border-dashed text-2xl tracking-[2px] rounded-lg cursor-pointer transition-colors font-bold ${
                 copied
                   ? 'bg-[#4BB543] border-[#4BB543] text-white'
-                  : 'bg-white/10 border-[#f26a21] text-white'
+                  : 'bg-white/10 border-[#f26a21] text-white hover:bg-white/15'
               }`}
             >
-              {copied ? 'COPIED!' : 'EVERBUY15'}
+              {copied ? 'COPIED!' : offer.code}
             </button>
             <button
               onClick={() => setShowExit(false)}

@@ -2,11 +2,79 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 
+const VALID_PROMOS = {
+  EVERBUY10: 10,
+  EVERBUY12: 12,
+  EVERBUY15: 15,
+  EVERBUY18: 18,
+  EVERBUY20: 20,
+  EVERBUY25: 25,
+  EVERBUY30: 30,
+};
+
 export default function Checkout() {
   const { cart, cartTotal, clearCart, showToast } = useCart();
   const navigate = useNavigate();
 
-  const [paymentStatus, setPaymentStatus] = useState('idle'); // 'idle', 'processing', 'success'
+  const [paymentStatus, setPaymentStatus] = useState('idle');
+  const [promoInput, setPromoInput] = useState('');
+  const [appliedPromo, setAppliedPromo] = useState(null); // { code, percent }
+  const [promoError, setPromoError] = useState('');
+
+  // Cent-accurate discount math
+  const discountAmount = appliedPromo
+    ? Number(((cartTotal * appliedPromo.percent) / 100).toFixed(2))
+    : 0;
+  const finalTotal = Math.max(0, Number((cartTotal - discountAmount).toFixed(2)));
+
+  const handleApplyPromo = () => {
+    const code = promoInput.trim().toUpperCase();
+    setPromoError('');
+
+    if (cart.length === 0) {
+      showToast('Add items to your manifest first.', 'error');
+      return;
+    }
+
+    if (!code) {
+      setPromoError('Please enter a promo code.');
+      return;
+    }
+
+    // 1. Check dynamically generated offer saved by GlobalModals
+    let matchedPercent = null;
+    try {
+      const savedOffer = JSON.parse(localStorage.getItem('everbuy_active_promo') || 'null');
+      if (savedOffer && savedOffer.code === code) {
+        matchedPercent = savedOffer.percent;
+      }
+    } catch {
+      // ignore invalid storage data
+    }
+
+    // 2. Fallback to standard EverBuy promo codes
+    if (!matchedPercent && VALID_PROMOS[code]) {
+      matchedPercent = VALID_PROMOS[code];
+    }
+
+    if (matchedPercent) {
+      const saved = ((cartTotal * matchedPercent) / 100).toFixed(2);
+      setAppliedPromo({ code, percent: matchedPercent });
+      setPromoInput(code);
+      showToast(`${code} applied! You saved $${saved}`, 'success');
+    } else {
+      setAppliedPromo(null);
+      setPromoError('Invalid promo code. Try an active EverBuy offer code.');
+      showToast('Invalid promo code.', 'error');
+    }
+  };
+
+  const handleRemovePromo = () => {
+    setAppliedPromo(null);
+    setPromoInput('');
+    setPromoError('');
+    showToast('Promo code removed.', 'success');
+  };
 
   const handleConfirmPayment = (e) => {
     e.preventDefault();
@@ -25,11 +93,14 @@ export default function Checkout() {
         id: `EVB-${Math.floor(100000 + Math.random() * 900000)}`,
         date: new Date().toLocaleDateString(),
         status: 'DISPATCHED',
+        total: finalTotal,
+        discountCode: appliedPromo?.code || null,
       };
       localStorage.setItem('everbuy_active_order', JSON.stringify(newOrder));
       window.dispatchEvent(new Event('orderTelemetryUpdate'));
 
       clearCart();
+      setAppliedPromo(null);
       showToast('Payment Successful! Order confirmed.', 'success');
 
       setTimeout(() => navigate('/orders'), 1500);
@@ -225,30 +296,92 @@ export default function Checkout() {
               )}
             </div>
 
-            {/* Promo Code */}
-            <div className="flex gap-2 mb-5 md:mb-6 border-b-2 border-slate-100 pb-5 md:pb-6">
-              <div className="relative flex-grow">
-                <i className="fa-solid fa-tag absolute left-3 top-1/2 -translate-y-1/2 text-slate-900 text-sm md:text-base"></i>
-                <input
-                  type="text"
-                  placeholder="Promo Code"
-                  className="w-full bg-slate-50 border-2 border-slate-300 rounded-xl py-2 md:py-2.5 px-3 pl-8 md:pl-9 text-[16px] md:text-base font-bold outline-none focus:border-[#ff9900] focus:bg-white transition-all uppercase placeholder:normal-case placeholder:font-medium placeholder:text-slate-400"
-                />
+            {/* Promo Code Engine */}
+            <div className="mb-5 md:mb-6 border-b-2 border-slate-100 pb-5 md:pb-6">
+              <div className="flex gap-2">
+                <div className="relative flex-grow">
+                  <i
+                    className={`fa-solid fa-tag absolute left-3 top-1/2 -translate-y-1/2 text-sm md:text-base transition-colors ${
+                      appliedPromo ? 'text-emerald-600' : 'text-slate-900'
+                    }`}
+                  ></i>
+                  <input
+                    type="text"
+                    value={promoInput}
+                    disabled={!!appliedPromo}
+                    onChange={(e) => {
+                      setPromoInput(e.target.value);
+                      if (promoError) setPromoError('');
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleApplyPromo();
+                      }
+                    }}
+                    placeholder="Promo Code"
+                    className={`w-full rounded-xl py-2 md:py-2.5 px-3 pl-8 md:pl-9 text-[16px] md:text-base font-bold outline-none transition-all uppercase placeholder:normal-case placeholder:font-medium placeholder:text-slate-400 border-2 ${
+                      appliedPromo
+                        ? 'bg-emerald-50 border-emerald-400 text-emerald-700'
+                        : promoError
+                        ? 'bg-red-50/50 border-red-400 text-slate-900'
+                        : 'bg-slate-50 border-slate-300 focus:border-[#ff9900] focus:bg-white text-slate-900'
+                    }`}
+                  />
+                </div>
+
+                {appliedPromo ? (
+                  <button
+                    type="button"
+                    onClick={handleRemovePromo}
+                    className="bg-red-50 hover:bg-red-100 text-red-600 border-2 border-red-200 px-4 py-2 md:py-2.5 rounded-xl text-xs md:text-sm font-bold transition-colors"
+                  >
+                    Remove
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleApplyPromo}
+                    className="bg-slate-900 tracking-wider hover:bg-slate-800 text-white px-4 md:px-5 py-2 md:py-2.5 rounded-xl text-xs md:text-sm font-bold transition-colors shadow-md active:scale-95"
+                  >
+                    Apply
+                  </button>
+                )}
               </div>
-              <button
-                type="button"
-                className="bg-slate-900 tracking-wider hover:bg-slate-800 text-white px-4 md:px-5 py-2 md:py-2.5 rounded-xl text-xs md:text-sm font-bold transition-colors shadow-md"
-              >
-                Apply
-              </button>
+
+              {promoError && (
+                <p className="text-red-500 text-xs font-bold mt-2 flex items-center gap-1.5">
+                  <i className="fa-solid fa-circle-exclamation"></i> {promoError}
+                </p>
+              )}
+
+              {appliedPromo && (
+                <p className="text-emerald-600 text-xs font-bold mt-2 flex items-center gap-1.5">
+                  <i className="fa-solid fa-circle-check"></i> {appliedPromo.code} applied (
+                  {appliedPromo.percent}% OFF)
+                </p>
+              )}
             </div>
 
-            {/* Totals */}
+            {/* Totals Breakdown */}
             <div className="flex flex-col gap-2.5 md:gap-3.5 text-slate-500 font-semibold mb-5 md:mb-6 text-sm md:text-base">
               <div className="flex justify-between">
                 <span>Subtotal</span>
                 <span className="text-slate-900 font-black">${cartTotal.toFixed(2)}</span>
               </div>
+
+              {appliedPromo && (
+                <div className="flex justify-between items-center text-emerald-600">
+                  <span className="flex items-center gap-1.5">
+                    Discount
+                    <span className="bg-emerald-500/10 text-emerald-600 px-2 py-0.5 rounded-md text-xs font-black tracking-wide">
+                      -{appliedPromo.percent}%
+                    </span>
+                  </span>
+                  <span className="font-black">-${discountAmount.toFixed(2)}</span>
+                </div>
+              )}
+
               <div className="flex justify-between items-center">
                 <span>Shipping</span>
                 <span className="text-[#10b981] font-black bg-[#10b981]/10 px-2 py-0.5 tracking-wider rounded-md text-xs md:text-sm">
@@ -261,13 +394,21 @@ export default function Checkout() {
               </div>
             </div>
 
+            {/* Final Total */}
             <div className="flex justify-between items-center p-4 md:p-5 bg-slate-50 rounded-xl md:rounded-2xl border border-slate-100 mb-5 md:mb-7">
               <span className="text-base md:text-lg font-black text-slate-900 uppercase tracking-wide">
                 Total
               </span>
-              <span className="text-2xl md:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-[#ff9900] to-[#ff3300] drop-shadow-sm">
-                ${cartTotal.toFixed(2)}
-              </span>
+              <div className="flex items-baseline gap-2">
+                {appliedPromo && (
+                  <span className="text-sm md:text-base font-bold text-slate-400 line-through">
+                    ${cartTotal.toFixed(2)}
+                  </span>
+                )}
+                <span className="text-2xl md:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-[#ff9900] to-[#ff3300] drop-shadow-sm">
+                  ${finalTotal.toFixed(2)}
+                </span>
+              </div>
             </div>
 
             {/* Checkout Button */}
