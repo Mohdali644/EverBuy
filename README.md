@@ -1,5 +1,7 @@
 # 📦 EverBuy | Next-Generation Digital Storefront
 
+
+
 [![UI/UX](https://img.shields.io/badge/Ultra_Modern-8a2be2?label=UI%2FUX&style=for-the-badge&v=1)](https://github.com/Mohdali644/EverBuy)
 [![Frontend](https://img.shields.io/badge/React_18-00d8ff?label=Frontend&style=for-the-badge&logo=react&logoColor=black&v=1)](#)
 [![Architecture](https://img.shields.io/badge/Scalable-4caf50?label=Architecture&style=for-the-badge&v=1)](#)
@@ -30,6 +32,7 @@ Whether serving as a dynamic product catalog, a secure checkout gateway, or an i
 * **Advanced Micro-Animations:** Implements custom bezier-curve transitions, CSS `shimmer` effects on glowing neon input fields, pulsing active-status orbs, and a 3D-tilt physics engine for product cards.
 
 * **Seamless Section Transitions:** Utilizes advanced CSS `mask-image` properties and multi-stop linear gradients to blend complex background grids seamlessly into dark-mode footers without harsh pixelated edges.
+
 
 ### 🚀 "Extreme Level" Liquid Responsiveness
 * **Adaptive Flex-Grid Topologies:** Components like the Features Bar mathematically calculate screen width to snap instantly from a sleek horizontal flex row (desktop) to a perfectly spaced 2x2 grid (mobile).
